@@ -7,28 +7,36 @@
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #03050c; }
+  html { scroll-behavior: smooth; }
   body {
+    background: #03050c;
+    color: #f3ecdf;
     font-family: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    overflow-x: hidden;
+  }
+
+  /* ===== 首屏：粒子圣诞树 ===== */
+  .hero {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
     cursor: grab;
   }
-  body.dragging { cursor: grabbing; }
-  #stage { display: block; width: 100vw; height: 100vh; }
+  .hero.dragging { cursor: grabbing; }
+  #stage { display: block; width: 100%; height: 100%; }
 
   .hud {
-    position: fixed; left: 0; right: 0; bottom: 3vh;
-    text-align: center; pointer-events: none;
-    z-index: 10;
+    position: absolute; left: 0; right: 0; bottom: 12.5vh;
+    text-align: center; pointer-events: none; z-index: 10;
   }
   .hud h1 {
     font-size: clamp(26px, 4.4vw, 62px);
     font-weight: 700;
     letter-spacing: .12em;
     color: #fff6dd;
-    text-shadow:
-      0 0 8px rgba(255,214,140,.85),
-      0 0 26px rgba(255,170,60,.55),
-      0 0 64px rgba(255,120,30,.35);
+    text-shadow: 0 0 8px rgba(255,214,140,.85), 0 0 26px rgba(255,170,60,.55), 0 0 64px rgba(255,120,30,.35);
     animation: breathe 4.2s ease-in-out infinite;
   }
   .hud p {
@@ -45,56 +53,250 @@
   }
 
   .tip {
-    position: fixed; left: 50%; transform: translateX(-50%); top: 3.2vh;
-    font-family: "Noto Serif SC", system-ui, sans-serif;
+    position: absolute; left: 50%; transform: translateX(-50%); top: 3.2vh;
     font-size: 12px; letter-spacing: .24em;
     color: rgba(220, 235, 255, .38);
     pointer-events: none; z-index: 10;
     transition: opacity 1.4s ease;
   }
   .tip.gone { opacity: 0; }
+
+  .scroll-hint {
+    position: absolute; left: 50%; bottom: 3.6vh; transform: translateX(-50%);
+    z-index: 11; text-decoration: none;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: rgba(235, 235, 245, .5);
+    font-size: 11px; letter-spacing: .32em;
+    transition: color .3s ease;
+  }
+  .scroll-hint:hover { color: rgba(255, 230, 190, .9); }
+  .scroll-hint span.arrow {
+    width: 1px; height: 32px;
+    background: linear-gradient(to bottom, rgba(255,220,170,0), rgba(255,220,170,.8));
+    animation: drop 2.2s ease-in-out infinite;
+  }
+  @keyframes drop {
+    0%, 100% { opacity: .25; transform: scaleY(.55); transform-origin: top; }
+    50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
+  }
+
+  /* ===== 照片墙 ===== */
+  .gallery {
+    position: relative;
+    padding: clamp(64px, 9vw, 130px) clamp(18px, 5vw, 70px) clamp(80px, 10vw, 150px);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(60,110,120,.22), transparent 70%),
+      radial-gradient(900px 500px at 12% 88%, rgba(150,90,40,.14), transparent 72%),
+      #04060d;
+    overflow: hidden;
+  }
+  .gallery::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1.6px 1.6px at 74% 18%, rgba(255,240,210,.45), transparent),
+      radial-gradient(1.4px 1.4px at 42% 62%, rgba(255,255,255,.35), transparent),
+      radial-gradient(1.8px 1.8px at 88% 70%, rgba(255,235,200,.4), transparent),
+      radial-gradient(1.2px 1.2px at 8% 78%, rgba(255,255,255,.3), transparent);
+    pointer-events: none;
+    opacity: .7;
+  }
+
+  .g-head { max-width: 1160px; margin: 0 auto clamp(38px, 5vw, 66px); text-align: center; position: relative; }
+  .g-head .kicker {
+    display: inline-block;
+    font-size: 11px; letter-spacing: .5em; text-indent: .5em;
+    color: rgba(255, 220, 175, .62);
+    margin-bottom: 18px;
+  }
+  .g-head h2 {
+    font-size: clamp(24px, 3.4vw, 44px);
+    font-weight: 600;
+    letter-spacing: .16em;
+    color: #fdf3e0;
+    text-shadow: 0 0 30px rgba(255,190,120,.25);
+  }
+  .g-head .rule {
+    width: 54px; height: 1px; margin: 22px auto 0;
+    background: linear-gradient(90deg, transparent, rgba(255,214,160,.85), transparent);
+  }
+
+  .wall {
+    max-width: 1160px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(18px, 2.4vw, 34px);
+    align-items: start;
+    position: relative;
+  }
+  .col { display: flex; flex-direction: column; gap: clamp(18px, 2.4vw, 34px); }
+  .col:nth-child(2) { padding-top: clamp(14px, 3vw, 46px); }
+  .col:nth-child(3) { padding-top: clamp(6px, 1.4vw, 22px); }
+  .polaroid {
+    margin: 0;
+    padding: 13px 13px 46px;
+    background: linear-gradient(170deg, #fffaf1, #f2e7d6);
+    border-radius: 2px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 2px 0 rgba(255,255,255,.5) inset;
+    transform: rotate(-1.4deg);
+    transition: transform .45s cubic-bezier(.2,.8,.3,1), box-shadow .45s ease;
+    position: relative;
+  }
+  .polaroid:nth-child(2n) { transform: rotate(1.3deg); }
+  .polaroid:nth-child(3n) { transform: rotate(-.6deg); }
+  .polaroid:nth-child(4n) { transform: rotate(1.9deg); }
+  .polaroid:hover {
+    transform: rotate(0deg) translateY(-6px) scale(1.015);
+    box-shadow: 0 26px 60px rgba(0,0,0,.65), 0 0 40px rgba(255,190,120,.16);
+    z-index: 3;
+  }
+  .polaroid img {
+    display: block; width: 100%; height: auto;
+    filter: saturate(1.04) contrast(1.02);
+  }
+  .polaroid .cap {
+    position: absolute; left: 0; right: 0; bottom: 13px;
+    text-align: center;
+    font-size: 11px; letter-spacing: .34em; text-indent: .34em;
+    color: #8a7355;
+  }
+  .polaroid .cap b { color: #b8873f; font-weight: 400; }
+
+  .note {
+    background:
+      repeating-linear-gradient(0deg, rgba(190,165,125,.12) 0 1px, transparent 1px 26px),
+      linear-gradient(170deg, #fffdf7, #f6eddc);
+    padding: clamp(26px, 3vw, 40px) clamp(20px, 2.4vw, 30px);
+    border-radius: 2px;
+    transform: rotate(1.2deg);
+    box-shadow: 0 16px 36px rgba(0,0,0,.5);
+    color: #6d5941;
+    text-align: center;
+    line-height: 2.1;
+    font-size: clamp(13px, 1.15vw, 15px);
+    letter-spacing: .1em;
+  }
+  .note .big {
+    display: block;
+    font-size: clamp(16px, 1.5vw, 20px);
+    color: #a87c3e;
+    letter-spacing: .28em;
+    text-indent: .28em;
+    margin-bottom: 10px;
+  }
+  .note .sign {
+    display: block;
+    margin-top: 16px;
+    font-size: 11px;
+    letter-spacing: .34em;
+    color: #a4917a;
+  }
+
+  .foot {
+    position: relative;
+    text-align: center;
+    padding: 0 clamp(18px,5vw,70px) clamp(56px,7vw,90px);
+    color: rgba(226, 214, 196, .42);
+    font-size: 11px; letter-spacing: .38em;
+    background: #04060d;
+  }
+  .foot a { color: rgba(255, 224, 178, .7); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .wall { grid-template-columns: repeat(2, 1fr); }
+    .col:nth-child(3) { padding-top: 0; }
+    .hud { bottom: 13vh; }
+  }
+  @media (max-width: 560px) {
+    .wall { grid-template-columns: 1fr; }
+    .col:nth-child(2), .col:nth-child(3) { padding-top: 0; }
+    .scroll-hint { font-size: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hud h1, .scroll-hint span.arrow { animation: none; }
+  }
 </style>
 </head>
 <body>
-<canvas id="stage"></canvas>
 
-<div class="tip" id="tip">拖动旋转 · 滚轮缩放</div>
-<div class="hud">
-  <h1>Merry Christmas</h1>
-  <p>圣 诞 快 乐 · 2 0 2 6</p>
-</div>
+<!-- ===== 首屏：圣诞树 ===== -->
+<header class="hero" id="top">
+  <canvas id="stage"></canvas>
+  <div class="tip" id="tip">拖动旋转 · 滚轮缩放</div>
+  <div class="hud">
+    <h1>Merry Christmas</h1>
+    <p>圣 诞 快 乐 · 2 0 2 6</p>
+  </div>
+  <a class="scroll-hint" href="#photos">
+    <span>我 们 的 照 片</span>
+    <span class="arrow"></span>
+  </a>
+</header>
+
+<!-- ===== 照片墙 ===== -->
+<main class="gallery" id="photos">
+  <div class="g-head">
+    <span class="kicker">M E R R Y &nbsp; M O M E N T S</span>
+    <h2>今年圣诞，我们的照片</h2>
+    <div class="rule"></div>
+  </div>
+
+  <div class="wall">
+    <div class="col">
+      <figure class="polaroid"><img src="photo-4.jpg" alt="圣诞合影" loading="lazy"><figcaption class="cap"><b>✦</b> 圣诞</figcaption></figure>
+      <figure class="polaroid"><img src="photo-2.jpg" alt="两岁生日" loading="lazy"><figcaption class="cap"><b>✦</b> 生日快乐</figcaption></figure>
+    </div>
+    <div class="col">
+      <figure class="polaroid"><img src="photo-6.jpg" alt="圣诞树旁" loading="lazy"><figcaption class="cap"><b>✦</b> 圣诞树旁</figcaption></figure>
+      <figure class="polaroid"><img src="photo-5.jpg" alt="冬日午后" loading="lazy"><figcaption class="cap"><b>✦</b> 冬日午后</figcaption></figure>
+      <div class="note">
+        <span class="big">圣诞快乐</span>
+        愿这个冬天 &nbsp;屋里有灯<br>身边有人 &nbsp;年年有今日
+        <span class="sign">2 0 2 6 &nbsp;·&nbsp; 冬</span>
+      </div>
+    </div>
+    <div class="col">
+      <figure class="polaroid"><img src="photo-3.jpg" alt="旧时合影" loading="lazy"><figcaption class="cap"><b>✦</b> 旧时光</figcaption></figure>
+      <figure class="polaroid"><img src="photo-1.jpg" alt="日常片段" loading="lazy"><figcaption class="cap"><b>✦</b> 日常</figcaption></figure>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <a href="#top">返 回 顶 部</a>
+</footer>
 
 <script>
 (function () {
   "use strict";
 
+  const heroEl = document.querySelector(".hero");
   const canvas = document.getElementById("stage");
   const ctx = canvas.getContext("2d");
   let W = 0, H = 0, DPR = 1;
 
-  // ---------- 视觉参数 ----------
   const CFG = {
-    treeHeight: 1.0,       // 相对高度
-    baseRadius: 0.40,      // 相对高度
-    spirals: 7,            // 螺旋枝条数
+    treeHeight: 1.0,
+    baseRadius: 0.40,
+    spirals: 7,
     perSpiral: 190,
     ornaments: 74,
     snowCount: 150,
     starRays: 12
   };
 
-  // ---------- 树体点云 ----------
-  const treePoints = [];   // {x,y,z,size,hue,tw,twPhase}
-  const ornaments = [];    // {x,y,z,r,hue,phase,spd}
+  const treePoints = [];
+  const ornaments = [];
 
   function buildTree() {
     treePoints.length = 0;
     ornaments.length = 0;
 
-    // 螺旋灯串（主结构）
     for (let s = 0; s < CFG.spirals; s++) {
       for (let j = 0; j < CFG.perSpiral; j++) {
-        const t = j / (CFG.perSpiral - 1);            // 0 顶 -> 1 底
+        const t = j / (CFG.perSpiral - 1);
         const h = Math.pow(t, 0.92);
         const ang = t * Math.PI * 2 * 3.15 + (s / CFG.spirals) * Math.PI * 2;
         const rad = CFG.baseRadius * Math.pow(h, 1.06);
@@ -105,13 +307,12 @@
           y: h * CFG.treeHeight - CFG.treeHeight * 0.5,
           z: Math.sin(ang) * (rad + jitter),
           size: 1.1 + Math.random() * 1.5,
-          hue: 95 + Math.random() * 40,               // 松绿
+          hue: 95 + Math.random() * 40,
           tw: Math.random() * Math.PI * 2
         });
       }
     }
 
-    // 树体内部的细密针叶（增加体积感）
     const N = 2400;
     for (let i = 0; i < N; i++) {
       const t = Math.pow(Math.random(), 0.75);
@@ -128,7 +329,6 @@
       });
     }
 
-    // 彩球装饰（沿螺旋均布）
     for (let i = 0; i < CFG.ornaments; i++) {
       const t = 0.06 + Math.random() * 0.86;
       const rad = CFG.baseRadius * Math.pow(t, 1.02) * 1.02;
@@ -145,14 +345,12 @@
     }
   }
 
-  // ---------- 雪花 ----------
   const snow = [];
   function buildSnow() {
     snow.length = 0;
     for (let i = 0; i < CFG.snowCount; i++) {
       snow.push({
-        x: Math.random(),
-        y: Math.random(),
+        x: Math.random(), y: Math.random(),
         r: 0.6 + Math.random() * 2.1,
         vy: 0.0009 + Math.random() * 0.0022,
         sway: 0.2 + Math.random() * 0.8,
@@ -162,7 +360,6 @@
     }
   }
 
-  // ---------- 背景星点 ----------
   const stars = [];
   function buildStars() {
     stars.length = 0;
@@ -177,10 +374,10 @@
     }
   }
 
-  // ---------- 尺寸 ----------
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
+    W = heroEl.clientWidth || window.innerWidth;
+    H = heroEl.clientHeight || window.innerHeight;
     canvas.width = Math.floor(W * DPR);
     canvas.height = Math.floor(H * DPR);
     canvas.style.width = W + "px";
@@ -188,17 +385,14 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
-  // ---------- 交互 ----------
-  let rot = 0;
-  let rotSpeed = 0.22;
-  let targetSpeed = 0.22;
-  let drag = false, lastX = 0, moved = false;
+  let rot = 0, rotSpeed = 0.22, targetSpeed = 0.22;
+  let drag = false, lastX = 0;
   let zoom = 1, targetZoom = 1;
-  let tilt = 0.10;             // 俯视角
+  const tilt = 0.10;
 
   canvas.addEventListener("pointerdown", e => {
-    drag = true; moved = false; lastX = e.clientX;
-    document.body.classList.add("dragging");
+    drag = true; lastX = e.clientX;
+    heroEl.classList.add("dragging");
     hideTip();
   });
   window.addEventListener("pointermove", e => {
@@ -207,19 +401,16 @@
     lastX = e.clientX;
     rot += dx * 0.007;
     targetSpeed = Math.max(-1.6, Math.min(1.6, dx * 0.07));
-    if (Math.abs(dx) > 1) moved = true;
   });
   window.addEventListener("pointerup", () => {
     drag = false;
-    document.body.classList.remove("dragging");
+    heroEl.classList.remove("dragging");
     targetSpeed = 0.22;
   });
   canvas.addEventListener("wheel", e => {
     e.preventDefault();
     targetZoom = Math.max(0.62, Math.min(1.9, targetZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
   }, { passive: false });
-
-  canvas.addEventListener("touchmove", e => { if (e.touches.length) hideTip(); }, { passive: true });
 
   let tipTimer = setTimeout(hideTip, 6000);
   function hideTip() {
@@ -228,7 +419,6 @@
     clearTimeout(tipTimer);
   }
 
-  // ---------- 绘制工具 ----------
   function glowDot(x, y, r, color, alpha) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, "rgba(" + color + "," + alpha + ")");
@@ -240,35 +430,30 @@
     ctx.fill();
   }
 
-  const BG = {
-    draw(w, h, t) {
-      const g = ctx.createRadialGradient(w * 0.5, h * 0.62, 0, w * 0.5, h * 0.62, Math.max(w, h) * 0.82);
-      g.addColorStop(0, "#0b1526");
-      g.addColorStop(0.42, "#071022");
-      g.addColorStop(1, "#02040a");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+  function drawBG(w, h, t) {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.62, 0, w * 0.5, h * 0.62, Math.max(w, h) * 0.82);
+    g.addColorStop(0, "#0b1526");
+    g.addColorStop(0.42, "#071022");
+    g.addColorStop(1, "#02040a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
 
-      // 星点
-      for (const s of stars) {
-        const tw = 0.55 + 0.45 * Math.sin(t * 0.0016 * s.spd + s.ph);
-        ctx.fillStyle = "rgba(200,220,255," + (s.a * tw) + ")";
-        ctx.beginPath();
-        ctx.arc(s.x * w, s.y * h * 0.75, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 地面光晕
-      const gg = ctx.createRadialGradient(w * 0.5, h * 0.86, 0, w * 0.5, h * 0.86, w * 0.46);
-      gg.addColorStop(0, "rgba(90,150,120,0.16)");
-      gg.addColorStop(0.5, "rgba(40,110,100,0.06)");
-      gg.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = gg;
-      ctx.fillRect(0, h * 0.55, w, h * 0.45);
+    for (const s of stars) {
+      const tw = 0.55 + 0.45 * Math.sin(t * 0.0016 * s.spd + s.ph);
+      ctx.fillStyle = "rgba(200,220,255," + (s.a * tw) + ")";
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h * 0.75, s.r, 0, Math.PI * 2);
+      ctx.fill();
     }
-  };
 
-  // ---------- 主循环 ----------
+    const gg = ctx.createRadialGradient(w * 0.5, h * 0.86, 0, w * 0.5, h * 0.86, w * 0.46);
+    gg.addColorStop(0, "rgba(90,150,120,0.16)");
+    gg.addColorStop(0.5, "rgba(40,110,100,0.06)");
+    gg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, h * 0.55, w, h * 0.45);
+  }
+
   let t0 = 0;
   function frame(ts) {
     if (!t0) t0 = ts;
@@ -279,7 +464,7 @@
     zoom += (targetZoom - zoom) * 0.09;
 
     const w = W, h = H;
-    BG.draw(w, h, t);
+    drawBG(w, h, t);
 
     const cx = w * 0.5;
     const cy = h * 0.465;
@@ -287,21 +472,16 @@
     const cosR = Math.cos(rot), sinR = Math.sin(rot);
     const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
     const focal = 3.2;
-    const cosf = Math.cos(0), sinf = Math.sin(0);
 
     function project(p) {
-      // 绕 Y 轴旋转
       let x = p.x * cosR - p.z * sinR;
       let z = p.x * sinR + p.z * cosR;
-      // 绕 X 轴轻微俯视
       let y = p.y * cosT - z * sinT;
       z = p.y * sinT + z * cosT;
-      // 透视
       const k = focal / (focal - z);
       return { sx: cx + x * scale * k, sy: cy + y * scale * k, k: k, z: z };
     }
 
-    // 收集所有要排序的元素
     const items = [];
 
     for (const p of treePoints) {
@@ -334,12 +514,9 @@
 
     items.sort((a, b) => a.z - b.z);
 
-    // 背后雾气
     ctx.globalCompositeOperation = "lighter";
     for (const it of items) {
-      if (it.glow) {
-        glowDot(it.x, it.y, it.r * 3.4, it.c, 0.18 * it.a);
-      }
+      if (it.glow) glowDot(it.x, it.y, it.r * 3.4, it.c, 0.18 * it.a);
     }
     ctx.globalCompositeOperation = "source-over";
 
@@ -359,10 +536,8 @@
       }
     }
 
-    // 顶部星星
-    drawStar(cx, cy - CFG.treeHeight * 0.5 * scale * (focal / (focal + 0.2)) * 1.0 - 4, scale * 0.034, t);
+    drawStar(cx, cy - CFG.treeHeight * 0.5 * scale * (focal / (focal + 0.2)) - 4, scale * 0.034, t);
 
-    // 雪花
     for (const s of snow) {
       s.y += s.vy;
       if (s.y > 1.05) { s.y = -0.05; s.x = Math.random(); }
@@ -374,7 +549,6 @@
       ctx.fill();
     }
 
-    // 底部反光
     const refl = ctx.createRadialGradient(cx, cy + CFG.treeHeight * 0.5 * scale * 0.96, 0, cx, cy + CFG.treeHeight * 0.5 * scale * 0.96, scale * 0.30);
     refl.addColorStop(0, "rgba(120,220,170,0.11)");
     refl.addColorStop(1, "rgba(0,0,0,0)");
@@ -388,7 +562,6 @@
 
   function drawStar(x, y, r, t) {
     const pulse = 0.78 + 0.22 * Math.sin(t * 0.0035);
-    // 外光和光柱
     ctx.save();
     ctx.translate(x, y);
     ctx.globalCompositeOperation = "lighter";
@@ -414,7 +587,6 @@
       ctx.restore();
     }
 
-    // 五角星核心
     const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.1);
     grd.addColorStop(0, "rgba(255,255,245,1)");
     grd.addColorStop(0.5, "rgba(255,225,150,0.95)");
@@ -434,7 +606,6 @@
     ctx.globalCompositeOperation = "source-over";
   }
 
-  // ---------- 启动 ----------
   function init() {
     resize();
     buildTree();
@@ -443,7 +614,7 @@
     requestAnimationFrame(frame);
   }
 
-  window.addEventListener("resize", () => { resize(); });
+  window.addEventListener("resize", resize);
   init();
 })();
 </script>
